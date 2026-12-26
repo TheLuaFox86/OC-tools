@@ -1,6 +1,6 @@
 return {
   Label ='TapeLoader'
   Files = {
-    STARTUP = "Bios.lua"
+    STARTUP = "bios.lua"
   }
 }

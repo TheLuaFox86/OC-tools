@@ -8,7 +8,7 @@ do
   data = dat:gsub('\0+$', '')
   data = data:sub(1, #data)
 end
-local ok, err = load(data, '=tapeBios')
+local ok, err = load(data, '=' .. tape.getLabel(), 't', _ENV)
 if not ok then
   error("Failed To Load Tape Script: " .. tostring(err))
 end
