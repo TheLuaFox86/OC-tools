@@ -1,5 +1,6 @@
 local shell = require("shell")
 local mode, data = ...
+os.execute("mv /usr/lib/s.lua /lib/serialization.lua")
 if mode == "-c" then
 for line in data:gmatch("[^\r\n]+") do
   line = line:match("^%s*(.-)%s*$") -- trim whitespace
