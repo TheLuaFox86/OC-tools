@@ -1,15 +1,36 @@
 local octoolsurl = "https://raw.githubusercontent.com/TheLuaFox86/OC-tools/main/"
 local mainlistrepo = "https://github.com/TheLuaFox86/oc-music-list/raw/refs/heads/main/"
-local bash = loadfile("/usr/bin/bash.lua", 't')
-local files = require("ts-list")
+
+local fs = require("filesystem")
+local shell = require("shell")
+local tape = require("component").tape_drive
+local internet = require("internet")
+local term = require("term")
+fs.rename("/usr/etc/ts-list.lua", "/etc/ts-list.lua")
+
+local _, files = pcall(loadfile("/etc/ts-list.lua"))
+
+
 local function playSong(url, tb)
-    bash("-c", 'rm song.dfpwm\nwget ' .. url .. tb.path .. ' -f ' .. "song.dfpwm \n tape write song.dfpwm -y \n tape label " .. string.format("%q", "TapeStrean: " .. tb.name .. " (by " .. tb.author .. ")") .. "\ntape play")
+    if not tb then print("This Song Dosent Exist!") return end
+    print("downloading...")
+    tape.setLabel("BEING WRITTEN DO NOT RM")
+    tape.stop()
+    tape.seek(-tape.getPosition())
+    for chunk in internet.request(url .. tb.path) do
+        tape.write(chunk)
+    end
+    tape.seek(-tape.getPosition())
+    print("done!")
+    tape.setLabel((tb.name or "?") .. " ( By " .. (tb.author or "?") .. " ) ")
+    tape.play()
 end
 function cls()
-    bash('-c', [[
-cls
-]])
+    term.clear()
 end
+
+local go = true
+
 function split_quoted(str)
     local result = {}
     for word in str:gmatch('%S+') do
@@ -26,7 +47,7 @@ local function cmds(_a)
     a = b
     if a[1] == "list" then
         if a[2] == "-update" then
-            bash("-c", "echo \"Updating List\"\nwget " .. mainlistrepo ..  "list.lua -f /usr/lib/ts-list.lua")
+            shell.execute("wget", "-f",  mainlistrepo ..  "list.lua", "-f", "/etc/ts-list.lua")
         else
             for i, v in ipairs(files) do
                 print(i, v.name .. " By " .. v.author)
@@ -45,26 +66,33 @@ local function cmds(_a)
     elseif a[1] == "exit" then
         go = false
     elseif a[1] == "pause" then
-        bash("-c", "tape stop")
+        tape.stop()
     elseif a[1] == "resume" then
-        bash("-c", "tape play")
+        tape.play()
+    elseif a[1] == "rewind" then
+        tape.seek(-tape.getPosition())
+    elseif os.execute(table.unpack(a, 1, #a)) then
+        return;
     else
         print([[
-            --Commands--
-            list: Lists all available songs (if you want to update the list add -upgrade next to list)
-            play: play a song usage: play <song: number or string>
-            pause: pauses the tape
-            resume: resumes the tape
-            exit: exit out of TapeStream
-        ]])
+
+HELP:
+    --Commands--
+    list: Lists all available songs (if you want to update the list add -upgrade next to list)
+    play: play a song usage: play <song: number or string>
+    pause: pauses the tape
+    resume: resumes the tape
+    exit: exit out of TapeStream
+
+]])
     end
 end
 if #({...}) > 0 then
   cmds({...})
 else
-  local go = true
   while go do
-    local a = split_quoted(io   .read("*Line"))
+    io.write("TapeStream > ")
+    local a = split_quoted(io.read("*Line"))
     cmds(a)
   end
 end
