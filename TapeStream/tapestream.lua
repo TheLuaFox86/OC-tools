@@ -47,7 +47,7 @@ local function cmds(_a)
     a = b
     if a[1] == "list" then
         if a[2] == "-update" then
-            shell.execute("wget", "-f",  mainlistrepo ..  "list.lua", "-f", "/etc/ts-list.lua")
+            os.execute("wget " .. mainlistrepo ..  "/list.lua -f /etc/ts-list.lua")
         else
             for i, v in ipairs(files) do
                 print(i, v.name .. " By " .. v.author)
@@ -71,7 +71,13 @@ local function cmds(_a)
         tape.play()
     elseif a[1] == "rewind" then
         tape.seek(-tape.getPosition())
-    elseif os.execute(table.unpack(a, 1, #a)) then
+    elseif (function()
+        local str = ""
+        for k, v in ipairs(a) do
+            str = str .. v .. " "
+        end 
+        os.execute(str) 
+    end)() then
         return;
     else
         print([[
